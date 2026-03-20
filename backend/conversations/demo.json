@@ -1,37 +1,232 @@
 [
   {
-    "gesture": "FOOD",
-    "text": "உணவு",
-    "language": "ta"
-  },
-  {
-    "gesture": "HELLO",
-    "text": "வணக்கம்",
-    "language": "ta"
-  },
-  {
-    "gesture": "HELLO",
-    "text": "வணக்கம்",
-    "language": "ta"
-  },
-  {
-    "gesture": "FOOD",
-    "text": "உணவு",
-    "language": "ta"
-  },
-  {
-    "gesture": "HELP",
-    "text": "உதவி",
-    "language": "ta"
-  },
-  {
-    "gesture": "THANK_YOU",
-    "text": "நன்றி",
-    "language": "ta"
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
   },
   {
     "gesture": "YES",
-    "text": "ஆம்",
-    "language": "ta"
+    "text": "అవును",
+    "language": "te"
+  },
+  {
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
+  },
+  {
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
+  },
+  {
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
+  },
+  {
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
+  },
+  {
+    "gesture": "NO",
+    "text": "కాదు",
+    "language": "te"
+  },
+  {
+    "gesture": "NO",
+    "text": "కాదు",
+    "language": "te"
+  },
+  {
+    "gesture": "NO",
+    "text": "కాదు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "ధన్యవాదాలు",
+    "language": "te"
+  },
+  {
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
+  },
+  {
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
+  },
+  {
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
+  },
+  {
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
+  },
+  {
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
+  },
+  {
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
+  },
+  {
+    "gesture": "YES",
+    "text": "అవును",
+    "language": "te"
   }
 ]

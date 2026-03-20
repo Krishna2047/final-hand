@@ -2,11 +2,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-import shutil
-from config.language_map import gesture_translation
-from backend.database import save_conversation, get_history
-
-from gtts import gTTS
 
 import base64
 import cv2
@@ -14,8 +9,27 @@ import numpy as np
 import uuid
 import os
 
+from gtts import gTTS
 
+from config.language_map import gesture_translation
+from backend.database import save_conversation, get_history
+
+
+# =========================
+# Base directories
+# =========================
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+
+os.makedirs(STATIC_DIR, exist_ok=True)
+
+
+# =========================
+# FastAPI
+# =========================
 app = FastAPI()
+
 
 # =========================
 # Allow React frontend
@@ -27,13 +41,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 # =========================
 # Static folder for audio
 # =========================
-STATIC_DIR = "backend/static"
-
-os.makedirs(STATIC_DIR, exist_ok=True)
-
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
@@ -69,19 +80,25 @@ def generate_voice(text, lang):
 
         return None
 
+
+# =========================
+# Cleanup static folder
+# =========================
 def cleanup_static():
 
-    folder = "backend/static"
+    try:
 
-    for filename in os.listdir(folder):
+        for file in os.listdir(STATIC_DIR):
 
-        file_path = os.path.join(folder, filename)
+            path = os.path.join(STATIC_DIR, file)
 
-        try:
-            if os.path.isfile(file_path):
-                os.remove(file_path)
-        except Exception as e:
-            print("Cleanup error:", e)
+            if os.path.isfile(path):
+                os.remove(path)
+
+    except Exception as e:
+
+        print("Cleanup error:", e)
+
 
 # =========================
 # API Home
@@ -110,6 +127,7 @@ def predict(data: ImageData):
         frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
 
         if frame is None:
+
             return {
                 "gesture": "NONE",
                 "text": "",
@@ -117,7 +135,7 @@ def predict(data: ImageData):
                 "audio": None
             }
 
-        # run AI recognition
+        # run recognition
         gesture, confidence = recognize(frame)
 
         if gesture == "NONE":
@@ -129,7 +147,7 @@ def predict(data: ImageData):
                 "audio": None
             }
 
-        # translate language
+        # language translation
         text = gesture_translation[gesture].get(
             data.language,
             gesture_translation[gesture]["en"]
@@ -165,21 +183,23 @@ def predict(data: ImageData):
 # =========================
 @app.get("/history/{user}")
 def history(user: str):
+
     return get_history(user)
 
-@app.on_event("shutdown")
-def shutdown_event():
-    print("Cleaning audio files...")
-    cleanup_static()
 
-
-
+# =========================
+# Clear conversation
+# =========================
 @app.delete("/history/{user}")
 def clear_history(user: str):
 
     try:
 
-        file_path = os.path.join("backend", "conversations", f"{user}.json")
+        file_path = os.path.join(
+            BASE_DIR,
+            "conversations",
+            f"{user}.json"
+        )
 
         if os.path.exists(file_path):
             os.remove(file_path)
@@ -191,3 +211,14 @@ def clear_history(user: str):
         print("Clear history error:", e)
 
         return {"message": "Error clearing history"}
+
+
+# =========================
+# Server shutdown cleanup
+# =========================
+@app.on_event("shutdown")
+def shutdown_event():
+
+    print("Cleaning audio files...")
+
+    cleanup_static()
