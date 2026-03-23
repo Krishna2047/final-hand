@@ -1,16 +1,19 @@
 import React, { useState } from "react";
-import CameraView from "../components/CameraView";
 import HandSkeleton from "../components/HandSkeleton";
-
-const API = "http://127.0.0.1:9000";
+import { API_URL } from "../config/api";
+import { predictLandmarks } from "../services/api";
 
 function Recognition() {
 
   const [gesture, setGesture] = useState("");
   const [text, setText] = useState("");
   const [confidence, setConfidence] = useState(0);
+  const handleResult = async (landmarks, refs) => {
 
-  const handleResult = (data) => {
+    const user = localStorage.getItem("user") || "demo";
+    const language = localStorage.getItem("language") || "en";
+
+    const data = await predictLandmarks(landmarks, user, language);
 
     if (!data) return;
 
@@ -22,9 +25,17 @@ function Recognition() {
     setConfidence(Math.round(data.confidence));
 
     // 🔊 Play Google TTS audio
-    if (data.audio) {
-      const audio = new Audio(`${API}/static/${data.audio}`);
-      audio.play();
+    if (data.audio && data.audio !== refs.lastAudioRef.current) {
+      refs.lastAudioRef.current = data.audio;
+
+      if (refs.audioRef.current) {
+        refs.audioRef.current.pause();
+        refs.audioRef.current.currentTime = 0;
+      }
+
+      const audio = new Audio(`${API_URL}/static/${data.audio}`);
+      refs.audioRef.current = audio;
+      audio.play().catch(() => {});
     }
 
   };
@@ -43,26 +54,9 @@ function Recognition() {
         🤖 AI Hand Sign Recognition
       </h1>
 
-      {/* Camera + Skeleton */}
-      <div style={{
-        display: "flex",
-        justifyContent: "center",
-        gap: "30px",
-        flexWrap: "wrap"
-      }}>
-
-        {/* Camera for prediction */}
-        <div>
-          <h3>Camera Feed</h3>
-          <CameraView onResult={handleResult}/>
-        </div>
-
-        {/* MediaPipe Hand Skeleton */}
-        <div>
-          <h3>AI Hand Tracking</h3>
-          <HandSkeleton/>
-        </div>
-
+      <div>
+        <h3>AI Hand Tracking</h3>
+        <HandSkeleton onResult={handleResult}/>
       </div>
 
       {/* Result Display */}

@@ -6,8 +6,9 @@ from pydantic import BaseModel
 import base64
 import cv2
 import numpy as np
-import uuid
 import os
+import hashlib
+import threading
 
 from gtts import gTTS
 
@@ -23,6 +24,10 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
 os.makedirs(STATIC_DIR, exist_ok=True)
+
+AUDIO_LOCK = threading.Lock()
+PREDICTION_LOCK = threading.Lock()
+RECENT_RESULTS = {}
 
 
 # =========================
@@ -57,20 +62,32 @@ class ImageData(BaseModel):
     language: str
 
 
+class LandmarkData(BaseModel):
+    landmarks: list[float]
+    user: str
+    language: str
+
+
 # =========================
 # Generate Google TTS voice
 # =========================
 def generate_voice(text, lang):
 
     try:
-
-        filename = f"voice_{uuid.uuid4()}.mp3"
+        cache_key = hashlib.md5(f"{lang}:{text}".encode("utf-8")).hexdigest()
+        filename = f"voice_{cache_key}.mp3"
 
         filepath = os.path.join(STATIC_DIR, filename)
 
-        tts = gTTS(text=text, lang=lang)
+        if os.path.exists(filepath):
+            return filename
 
-        tts.save(filepath)
+        with AUDIO_LOCK:
+            if os.path.exists(filepath):
+                return filename
+
+            tts = gTTS(text=text, lang=lang)
+            tts.save(filepath)
 
         return filename
 
@@ -81,23 +98,25 @@ def generate_voice(text, lang):
         return None
 
 
+def preload_voice_cache():
+
+    seen = set()
+
+    for translations in gesture_translation.values():
+        for lang, text in translations.items():
+            key = (lang, text)
+            if key in seen:
+                continue
+
+            seen.add(key)
+            generate_voice(text, lang)
+
+
 # =========================
 # Cleanup static folder
 # =========================
 def cleanup_static():
-
-    try:
-
-        for file in os.listdir(STATIC_DIR):
-
-            path = os.path.join(STATIC_DIR, file)
-
-            if os.path.isfile(path):
-                os.remove(path)
-
-    except Exception as e:
-
-        print("Cleanup error:", e)
+    return None
 
 
 # =========================
@@ -106,6 +125,28 @@ def cleanup_static():
 @app.get("/")
 def home():
     return {"message": "Hand Sign API running"}
+
+
+def get_audio_and_save_flags(user, gesture, text, language):
+
+    with PREDICTION_LOCK:
+        previous = RECENT_RESULTS.get(user)
+
+        should_play_audio = not previous or (
+            previous["gesture"] != gesture
+            or previous["text"] != text
+            or previous["language"] != language
+        )
+
+        should_save = should_play_audio
+
+        RECENT_RESULTS[user] = {
+            "gesture": gesture,
+            "text": text,
+            "language": language
+        }
+
+    return should_play_audio, should_save
 
 
 # =========================
@@ -153,11 +194,19 @@ def predict(data: ImageData):
             gesture_translation[gesture]["en"]
         )
 
-        # generate voice
-        audio_file = generate_voice(text, data.language)
+        should_play_audio, should_save = get_audio_and_save_flags(
+            data.user,
+            gesture,
+            text,
+            data.language
+        )
 
-        # save conversation
-        save_conversation(data.user, gesture, text, data.language)
+        audio_file = None
+        if should_play_audio:
+            audio_file = generate_voice(text, data.language)
+
+        if should_save:
+            save_conversation(data.user, gesture, text, data.language)
 
         return {
             "gesture": gesture,
@@ -169,6 +218,64 @@ def predict(data: ImageData):
     except Exception as e:
 
         print("Prediction Error:", e)
+
+        return {
+            "gesture": "NONE",
+            "text": "",
+            "confidence": 0,
+            "audio": None
+        }
+
+
+# =========================
+# Gesture prediction from landmarks
+# =========================
+@app.post("/predict-landmarks")
+def predict_landmarks(data: LandmarkData):
+
+    try:
+
+        from backend.recognition.recognizer import recognize_landmarks
+
+        gesture, confidence = recognize_landmarks(data.landmarks)
+
+        if gesture == "NONE":
+            return {
+                "gesture": "NONE",
+                "text": "",
+                "confidence": 0,
+                "audio": None
+            }
+
+        text = gesture_translation[gesture].get(
+            data.language,
+            gesture_translation[gesture]["en"]
+        )
+
+        should_play_audio, should_save = get_audio_and_save_flags(
+            data.user,
+            gesture,
+            text,
+            data.language
+        )
+
+        audio_file = None
+        if should_play_audio:
+            audio_file = generate_voice(text, data.language)
+
+        if should_save:
+            save_conversation(data.user, gesture, text, data.language)
+
+        return {
+            "gesture": gesture,
+            "text": text,
+            "confidence": round(confidence * 100, 2),
+            "audio": audio_file
+        }
+
+    except Exception as e:
+
+        print("Landmark Prediction Error:", e)
 
         return {
             "gesture": "NONE",
@@ -204,6 +311,9 @@ def clear_history(user: str):
         if os.path.exists(file_path):
             os.remove(file_path)
 
+        with PREDICTION_LOCK:
+            RECENT_RESULTS.pop(user, None)
+
         return {"message": "Conversation cleared"}
 
     except Exception as e:
@@ -219,6 +329,12 @@ def clear_history(user: str):
 @app.on_event("shutdown")
 def shutdown_event():
 
-    print("Cleaning audio files...")
+    print("Shutting down Hand Sign API...")
 
-    cleanup_static()
+
+@app.on_event("startup")
+def startup_event():
+
+    print("Preloading audio cache...")
+
+    preload_voice_cache()

@@ -60,7 +60,42 @@ STABLE_THRESHOLD = 3
 
 
 # =========================
-# Recognition
+# Shared prediction helpers
+# =========================
+def _predict_from_landmarks(landmarks):
+
+    data = np.array(landmarks, dtype=np.float32).reshape(1, -1)
+
+    prediction = model.predict(data, verbose=0)
+
+    class_id = int(np.argmax(prediction))
+    confidence = float(np.max(prediction))
+
+    if class_id >= len(classes):
+        return "NONE", 0.0
+
+    return classes[class_id], confidence
+
+
+def _apply_stability(gesture, confidence):
+
+    global last_prediction
+    global stable_count
+
+    if gesture == last_prediction:
+        stable_count += 1
+    else:
+        stable_count = 0
+        last_prediction = gesture
+
+    if stable_count < STABLE_THRESHOLD:
+        return "NONE", 0.0
+
+    return gesture, confidence
+
+
+# =========================
+# Recognition from webcam frame
 # =========================
 def recognize(frame):
 
@@ -91,36 +126,40 @@ def recognize(frame):
             for lm in handLms.landmark:
                 landmarks.extend([lm.x, lm.y, lm.z])
 
-            data = np.array(landmarks).reshape(1, -1)
+            gesture, confidence = _predict_from_landmarks(landmarks)
 
-            prediction = model.predict(data, verbose=0)
-
-            class_id = int(np.argmax(prediction))
-            confidence = float(np.max(prediction))
-
-            if class_id >= len(classes):
-                return "NONE", 0.0
-
-            gesture = classes[class_id]
-
-            # =========================
-            # Flicker smoothing
-            # =========================
-            if gesture == last_prediction:
-                stable_count += 1
-            else:
-                stable_count = 0
-                last_prediction = gesture
-
-            if stable_count < STABLE_THRESHOLD:
-                return "NONE", 0.0
-
-            return gesture, confidence
+            return _apply_stability(gesture, confidence)
 
         return "NONE", 0.0
 
     except Exception as e:
 
         print("Recognition error:", e)
+
+        return "NONE", 0.0
+
+
+# =========================
+# Recognition from landmarks
+# =========================
+def recognize_landmarks(landmarks):
+
+    global last_prediction
+    global stable_count
+
+    try:
+
+        if not landmarks or len(landmarks) != 63:
+            last_prediction = "NONE"
+            stable_count = 0
+            return "NONE", 0.0
+
+        gesture, confidence = _predict_from_landmarks(landmarks)
+
+        return _apply_stability(gesture, confidence)
+
+    except Exception as e:
+
+        print("Landmark recognition error:", e)
 
         return "NONE", 0.0

@@ -3,10 +3,13 @@ import { Hands } from "@mediapipe/hands";
 import { Camera } from "@mediapipe/camera_utils";
 import * as drawingUtils from "@mediapipe/drawing_utils";
 
-function HandSkeleton() {
+function HandSkeleton({ onResult }) {
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const requestInFlightRef = useRef(false);
+  const lastAudioRef = useRef(null);
+  const audioRef = useRef(null);
 
   useEffect(() => {
 
@@ -22,9 +25,11 @@ function HandSkeleton() {
       minTrackingConfidence: 0.6,
     });
 
-    hands.onResults((results) => {
+    hands.onResults(async (results) => {
 
       const canvas = canvasRef.current;
+      if (!canvas) return;
+
       const ctx = canvas.getContext("2d");
 
       ctx.save();
@@ -32,7 +37,7 @@ function HandSkeleton() {
 
       ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
 
-      if (results.multiHandLandmarks) {
+      if (results.multiHandLandmarks?.length) {
 
         for (const landmarks of results.multiHandLandmarks) {
 
@@ -51,6 +56,23 @@ function HandSkeleton() {
 
         }
 
+        if (!requestInFlightRef.current && onResult) {
+          const flattenedLandmarks = results.multiHandLandmarks[0].flatMap(
+            ({ x, y, z }) => [x, y, z]
+          );
+
+          requestInFlightRef.current = true;
+
+          try {
+            await onResult(flattenedLandmarks, {
+              audioRef,
+              lastAudioRef
+            });
+          } finally {
+            requestInFlightRef.current = false;
+          }
+        }
+
       }
 
       ctx.restore();
@@ -66,6 +88,14 @@ function HandSkeleton() {
     });
 
     camera.start();
+
+    return () => {
+      camera.stop();
+      hands.close();
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    };
 
   }, []);
 

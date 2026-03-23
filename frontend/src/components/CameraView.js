@@ -1,60 +1,81 @@
-import React,{useRef,useEffect} from "react";
+import React, { useRef, useEffect } from "react";
 import Webcam from "react-webcam";
 import axios from "axios";
+import { API_URL } from "../config/api";
 
-const API="http://127.0.0.1:9000";
+const CAPTURE_DELAY_MS = 120;
 
-function CameraView({onResult}){
+function CameraView({ onResult }) {
 
-const webcamRef=useRef(null);
+  const webcamRef = useRef(null);
+  const requestInFlightRef = useRef(false);
+  const timeoutRef = useRef(null);
 
-const capture=async()=>{
+  const capture = async () => {
 
- if(!webcamRef.current)return;
+    if (!webcamRef.current || requestInFlightRef.current) return;
 
- const image=webcamRef.current.getScreenshot();
+    const image = webcamRef.current.getScreenshot();
 
- if(!image)return;
+    if (!image) return;
 
- const user=localStorage.getItem("user")||"demo";
- const language=localStorage.getItem("language")||"en";
+    const user = localStorage.getItem("user") || "demo";
+    const language = localStorage.getItem("language") || "en";
 
- try{
+    requestInFlightRef.current = true;
 
- const res=await axios.post(`${API}/predict`,{
- image,
- user,
- language
- });
+    try {
+      const res = await axios.post(`${API_URL}/predict`, {
+        image,
+        user,
+        language
+      });
 
- if(onResult)onResult(res.data);
+      if (onResult) onResult(res.data);
+    } catch (err) {
+      console.log(err);
+    } finally {
+      requestInFlightRef.current = false;
+    }
+  };
 
- }catch(err){
+  useEffect(() => {
+    let active = true;
 
- console.log(err);
+    const loop = async () => {
+      if (!active) return;
 
- }
+      await capture();
 
-};
+      if (!active) return;
 
-useEffect(()=>{
+      timeoutRef.current = setTimeout(loop, CAPTURE_DELAY_MS);
+    };
 
- const interval=setInterval(capture,100);
+    loop();
 
- return()=>clearInterval(interval);
+    return () => {
+      active = false;
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
-},[]);
-
-return(
-
-<Webcam
-ref={webcamRef}
-screenshotFormat="image/jpeg"
-width={640}
-height={480}
-/>
-
-);
+  return (
+    <Webcam
+      ref={webcamRef}
+      screenshotFormat="image/jpeg"
+      screenshotQuality={0.6}
+      width={640}
+      height={480}
+      videoConstraints={{
+        width: 640,
+        height: 480,
+        facingMode: "user"
+      }}
+    />
+  );
 
 }
 
