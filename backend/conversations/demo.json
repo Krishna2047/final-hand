@@ -1598,5 +1598,15 @@
     "gesture": "YES",
     "text": "Yes",
     "language": "en"
+  },
+  {
+    "gesture": "THANK_YOU",
+    "text": "Thank you",
+    "language": "en"
+  },
+  {
+    "gesture": "HELLO",
+    "text": "Hello",
+    "language": "en"
   }
 ]
